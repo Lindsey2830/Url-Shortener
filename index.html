@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Easy URL Shortener</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    font-family:'Times New Roman', Times, serif;
+    margin: 0;
+    background: #eef2f7;
+}
+
+/* HEADER */
+header {
+    background: white;
+    color: rgb(46, 46, 206);
+    text-align: left;
+    padding: 12px;
+}
+
+/* HERO */
+.hero {
+    background: rgb(51, 51, 154);
+    padding: 40px;
+    text-align: center;
+    color: white;
+}
+
+.hero input {
+    width: 40%;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+}
+
+.hero button {
+    padding: 12px 20px;
+    border: none;
+    background: rgb(72, 72, 206);
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* CARD */
+.card {
+    width: 90%;
+    margin: 20px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0px 5px 15px rgba(0,0,0,0.1);
+}
+
+/* TABLE */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    border:2px solid black;
+}
+
+tbody tr:nth-child(even) { background-color: white; }
+tbody tr:nth-child(odd) { background-color: lightgray; }
+
+td, th {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
+}
+
+/* BUTTONS */
+.btn {
+    padding: 5px 10px;
+    border: none;
+    border-radius: 5px;
+    margin: 2px;
+    cursor: pointer;
+}
+
+.open { background: #1cc88a; color: white; }
+.copy { background: #36b9cc; color: white; }
+.delete { background: #e74a3b; color: white; }
+.analytics { background: #4e73df; color: white; }
+
+/* STATISTICS BOX */
+
+.statistics-box {
+    width: 65%;
+    margin: 40px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0px 5px 15px rgba(0,0,0,0.1);
+    text-align: center;
+}
+.statistics-box h2 {
+    background: #e0e0e0;   /* gray background */
+    padding: 10px;
+    border-radius: 8px;
+}
+
+#chart {
+    height: 300px !important;
+    display: none;
+}
+
+#emptyText {
+    color: gray;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🔗 Easy URL Shortener</h1>
+</header>
+
+<section class="hero">
+    <h2>Simplify your URL</h2>
+    <input type="text" id="urlInput" placeholder="Enter your original URL eg. http:demos.nelliwinne.net/URLShortener/">
+    <button onclick="shortenURL()">Shorten URL</button>
+</section>
+
+<div class="card">
+
+<h2>Recent URLs</h2>
+
+<table>
+<thead>
+<tr>
+<th>Original URL</th>
+<th>Short URL</th>
+<th>Created On</th>
+<th>Clicks</th>
+<th>Open</th>
+<th>Copy</th>
+<th>Delete</th>
+<th>Analytics</th>
+</tr>
+</thead>
+
+<tbody id="table"></tbody>
+</table>
+
+<div class="statistics-box">
+
+        <h2>Statistics</h2>
+
+<h5>Recent Statistics of Click Counts</h5>
+
+<canvas id="chart"></canvas>
+<p id="emptyText">Click the Analytics button to view the chart</p>
+
+</div>
+</div>
+
+<script>
+
+let urls = JSON.parse(localStorage.getItem("urls")) || [];
+let chart;
+
+/* SHORTEN URL */
+function shortenURL() {
+
+    let input = document.getElementById("urlInput").value;
+
+    if (!input) {
+        alert("Enter URL");
+        return;
+    }
+
+    let short = "http://demos.nelliwinne.net/URLShortener/NDM/" + Math.random().toString(36).substring(7);
+    let date = new Date().toLocaleDateString();
+
+    urls.push({
+        original: input,
+        short: short,
+        clicks: 0,
+        created: date,
+        history: {}
+    });
+
+    save();
+    display(urls);
+}
+
+/* DISPLAY TABLE */
+function display(data) {
+
+    let table = document.getElementById("table");
+    table.innerHTML = "";
+
+    data.forEach((u, i) => {
+
+        table.innerHTML += `
+        <tr>
+            <td>${u.original}</td>
+            <td>${u.short}</td>
+            <td>${u.created}</td>
+            <td>${u.clicks}</td>
+
+            <td><button class="btn open" onclick="visit(${i})">Open</button></td>
+            <td><button class="btn copy" onclick="copyURL('${u.short}')">Copy</button></td>
+            <td><button class="btn delete" onclick="deleteURL(${i})">Delete</button></td>
+            <td><button class="btn analytics" onclick="showAnalytics()">Analytics</button></td>
+        </tr>`;
+    });
+}
+
+/* VISIT URL + SAVE DATE CLICK */
+function visit(i) {
+
+    urls[i].clicks++;
+
+    let today = new Date().toLocaleDateString();
+
+    if (!urls[i].history[today]) {
+        urls[i].history[today] = 0;
+    }
+
+    urls[i].history[today]++;
+
+    window.open(urls[i].original, "_blank");
+
+    save();
+    display(urls);
+}
+
+/* COPY */
+function copyURL(text) {
+    navigator.clipboard.writeText(text);
+    alert("Copied!");
+}
+
+/* DELETE */
+function deleteURL(i) {
+    urls.splice(i, 1);
+    save();
+    display(urls);
+}
+
+/* SAVE */
+function save() {
+    localStorage.setItem("urls", JSON.stringify(urls));
+}
+
+/* SHOW ANALYTICS CHART (DAILY DATE) */
+
+function showAnalytics() {
+
+    let chartArea = document.getElementById("chart");
+    let text = document.getElementById("emptyText");
+
+    chartArea.style.display = "block";
+    text.style.display = "none";
+
+    let createdPerDay = {};
+    let clicksPerDay = {};
+
+    urls.forEach(url => {
+
+        // count URL created per day
+        if (!createdPerDay[url.created]) {
+            createdPerDay[url.created] = 0;
+        }
+        createdPerDay[url.created]++;
+
+        // count clicks per day
+        for (let date in url.history) {
+            if (!clicksPerDay[date]) {
+                clicksPerDay[date] = 0;
+            }
+            clicksPerDay[date] += url.history[date];
+        }
+    });
+
+    // merge dates
+    let allDates = new Set([
+        ...Object.keys(createdPerDay),
+        ...Object.keys(clicksPerDay)
+    ]);
+
+    allDates = Array.from(allDates);
+    allDates.sort((a, b) => new Date(a) - new Date(b));
+
+    let createdData = allDates.map(d => createdPerDay[d] || 0);
+
+    // make clicks start from 0
+    let clickData = allDates.map(d => clicksPerDay[d] || 0);
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(chartArea, {
+        data: {
+            labels: allDates,
+            datasets: [
+
+                // BLUE BAR GRAPH
+                {
+                    type: "bar",
+                    label: "URL Creations",
+                    data: createdData,
+                    backgroundColor: "#4e73df",
+                    borderRadius: 6,
+                    barThickness: 22
+                },
+
+                // GREEN CURVED LINE STARTING FROM 0
+                {
+                    type: "line",
+                    label: "URL Clicks",
+                    data: clickData,
+                    fill: false,
+                    borderWidth: 3,
+                    tension: 0.6,                 // smooth curve
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    cubicInterpolationMode: 'monotone',
+                    borderColor: "#1cc88a",
+                    pointBackgroundColor: "#1cc88a"
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    position: "top"
+                }
+            },
+
+            scales: {
+                x: {
+                    grid: { display: false }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 2 }
+                }
+            },
+
+            animation: {
+                duration: 1200,
+                easing: "easeInOutQuart"
+            }
+        }
+    });
+}
+
+
+display(urls);
+
+</script>
+</body>
+</html>
